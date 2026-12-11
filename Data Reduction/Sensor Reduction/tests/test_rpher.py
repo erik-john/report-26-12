@@ -137,6 +137,17 @@ class AlgorithmTests(unittest.TestCase):
         out=plot_points(points,100);self.assertLessEqual(len(out),100);self.assertIn(points[123],out);self.assertIn(points[124],out)
 
 class IntegrationTests(unittest.TestCase):
+    def test_limit_snapshot_at_sixty_seconds(self):
+        session=Session();session.engine=PeakHoldEngine(configuration(rate=3,limit_interval=60))
+        session.config=session.engine.c;session.run_id='test'
+        for second in range(60):
+            for i,value in enumerate([18.5,20.6,28 if second%2 else 14]):
+                session.engine.add(second*NS+i*NS//3,value)
+        before=session.limit_snapshot();self.assertEqual((before['dynamic_lower'],before['dynamic_upper'],before['limit_updates']),(18,21,0))
+        session.engine.advance(60*NS)
+        after=session.limit_snapshot();self.assertEqual((after['dynamic_lower'],after['dynamic_upper'],after['last_limit_time'],after['last_limit_count']),(18.5,20.6,60,120))
+        self.assertEqual((session.engine.c['lower'],session.engine.c['upper']),(18,21))
+
     def test_live_api_and_export(self):
         with tempfile.TemporaryDirectory() as d:
             session=Session(d);server=ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,session=session))
@@ -147,7 +158,7 @@ class IntegrationTests(unittest.TestCase):
                 req=Request(url+path,data=json.dumps(body).encode(),headers={'Content-Type':'application/json'})
                 with urlopen(req,timeout=5) as r:return json.load(r)
             try:
-                self.assertIn(b'V3.1',get('/'));self.assertEqual(len(json.loads(get('/api/profiles'))),5)
+                self.assertIn(b'V3.2',get('/'));self.assertEqual(len(json.loads(get('/api/profiles'))),5)
                 with self.assertRaises(HTTPError):post('/api/start',{'lower':30})
                 post('/api/start',{'sensor':'current','rate':20,'window':1,'policy':'entry_extreme','display_interval':2,'send_interval':2,'limit_interval':3})
                 deadline=time.monotonic()+12
@@ -156,6 +167,7 @@ class IntegrationTests(unittest.TestCase):
                     if s['upper_sent'] and s['lower_sent']:break
                     time.sleep(.10)
                 self.assertTrue(s['upper_sent'] and s['lower_sent']);self.assertFalse(s['error']);self.assertGreaterEqual(s['limit_updates'],2);self.assertEqual(s['config']['display_interval'],2);self.assertEqual(s['config']['send_interval'],2)
+                limits=json.loads(get('/api/limits'));self.assertEqual(limits['run_id'],s['run_id']);self.assertGreaterEqual(limits['limit_updates'],2);self.assertNotIn('raw',limits);self.assertTrue(18<=limits['dynamic_lower']<=limits['dynamic_upper']<=21)
                 post('/api/reset-reference',{});post('/api/stop',{})
                 s=json.loads(get('/api/status'));self.assertFalse(s['running'])
                 rows=[json.loads(x) for x in get('/export/jsonl').splitlines()];crows=list(csv.DictReader(get('/export/csv').decode().splitlines()))

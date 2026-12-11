@@ -1,4 +1,4 @@
-# CNC Sensor Data Reduction — V3.1
+# CNC Sensor Data Reduction — V3.2
 
 ## Run
 
@@ -9,7 +9,7 @@ Requires Python 3.11 or newer. No third-party packages.
 - Alternatively: `python app.py`.
 - Open http://127.0.0.1:8765 if needed. Use `--port 8766` for a different port or `--no-browser` to skip automatic launch.
 
-Select the measurement type and enter the three intervals (seconds). Set the sampling rate, fixed exception limits, exception switches and reporting policy. Start simulation. Stop before changing settings. The dashboard has the following editable fields:
+Select the measurement type and enter the three intervals (seconds). Set the sampling rate, fixed exception limits, exception switches and reporting policy. Start simulation. Stop before changing settings. The calculated lower and upper limit input boxes, placed next to the Update Limit Interval setting, are read-only and show the initial limits until the first successful calculation. They then automatically display the exact observed min/max after each configured update interval (default 60 s), with no restart. The last successful update time is shown beside them. A lightweight one-second status poll refreshes these boxes independently of the graph display interval; browser/network delay may add latency. Fixed exception threshold inputs remain separate and are not overwritten. The dashboard has the following editable fields:
 
 | Field | Default | Valid range | Meaning |
 |---|---:|---:|---|
@@ -21,7 +21,7 @@ All are whole seconds. The internal processing window is fixed at **1 second** f
 
 ## Algorithm
 
-V3.1 uses one common Dynamic Range-Based Peak Hold and Exception Reporting (DRPHER) engine. This is a project-specific name. There are no means, FFTs or statistical feature calculations in this engine.
+V3.2 uses one common Dynamic Range-Based Peak Hold and Exception Reporting (DRPHER) engine. This is a project-specific name. There are no means, FFTs or statistical feature calculations in this engine.
 
 | Sensor | Input rate (Hz) | Fixed lower limit | Fixed upper limit |
 |---|---:|---:|---:|
@@ -54,14 +54,14 @@ The simulation repeats a deterministic 12-second cycle. Exceptions occur around 
 ## Project structure
 
 ```
-CNC_Sensor_Reduction_V3.1/
+CNC_Sensor_Reduction_V3.2/
   Start.bat
   start.sh
   app.py                 Local HTTP server, simulation and output
   engine.py              Common DRPHER engine and independent timers
   sensors.py             Sensor profiles and interval validation
   simulator.py           Five sensor models
-  static/index.html      Dashboard and three interval inputs
+  static/index.html      Dashboard, three interval inputs and live calculated-limit boxes
   tests/test_rpher.py     Automated tests
   requirements.txt       No third-party dependencies
   README.md

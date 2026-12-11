@@ -154,6 +154,18 @@ class Session:
         finally:
             with self.lock: self.running=False
 
+    def limit_snapshot(self):
+        """Lightweight UI status; no graph, records or sample copying."""
+        with self.lock:
+            e = self.engine
+            return {'run_id': self.run_id, 'running': self.running,
+                    'config': {'sensor': self.config['sensor']},
+                    'dynamic_lower': e.dynamic_lower if e else self.config['lower'],
+                    'dynamic_upper': e.dynamic_upper if e else self.config['upper'],
+                    'limit_updates': e.limit_updates if e else 0,
+                    'last_limit_time': e.last_limit_time / NS if e and e.last_limit_time is not None else None,
+                    'last_limit_count': e.last_limit_count if e else 0}
+
     def snapshot(self):
         with self.lock:
             data = {'running':self.running,'error':self.error,'rate':self.rate,'window':self.window,
@@ -190,6 +202,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply((ROOT/'static/index.html').read_bytes(),mime='text/html; charset=utf-8')
         if self.path=='/api/profiles': return self.reply(PROFILES)
         if self.path=='/api/status': return self.reply(self.session.snapshot())
+        if self.path=='/api/limits': return self.reply(self.session.limit_snapshot())
         if self.path in ('/export/csv','/export/jsonl'):
             run=self.session.snapshot()['run_id']
             ext=self.path.split('/')[-1]
