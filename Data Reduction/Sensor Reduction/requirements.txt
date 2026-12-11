@@ -1,2 +1,1 @@
-# Required for vibration feature extraction only.
-numpy>=1.26,<3
+# Python 3.11+ standard library only. No pip dependencies.
