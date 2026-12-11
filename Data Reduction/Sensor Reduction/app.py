@@ -20,7 +20,7 @@ FIELDS = ['message_id','machine_id','sensor_id','sensor_type','unit','algorithm'
           'timestamp','timestamp_ns','published_at','window_start','window_end','window_start_ns','window_end_ns',
           'value','normal_reference','reference_timestamp','reference_timestamp_ns','window_max',
           'held_from_previous_window','sample_count','expected_samples','normal_count','invalid_count','exception_count',
-          'reason','quality','partial_window']
+          'reason','quality','partial_window','dynamic_lower','dynamic_upper']
 
 def plot_points(points, limit=1800):
     # Peak-preserving display decimation only; reduction engines see every sample.
@@ -62,7 +62,7 @@ class Session:
     def start(self, sensor="current", **settings):
         scenario=settings.pop('scenario','exceptions')
         if scenario not in ('exceptions','normal'): raise ValueError('Unknown simulation scenario')
-        if set(settings)-{'rate','window','lower','upper','enable_lower','enable_upper','policy'}:
+        if set(settings)-{'rate','window','lower','upper','enable_lower','enable_upper','policy','display_interval','send_interval','limit_interval'}:
             raise ValueError('Unknown setting')
         config=configuration(sensor,**settings)
         config['scenario']=scenario
@@ -104,7 +104,7 @@ class Session:
             p=PROFILES[self.config['sensor']]
             item={**record, 'message_id':f'{self.run_id}:{self.sent+1}',
                   'machine_id':'CNC-001','sensor_id':p['sensor_id'],'unit':p['unit'],
-                  'sensor_type':self.config['sensor'],'algorithm':'RPHER',
+                  'sensor_type':self.config['sensor'],'algorithm':'DRPHER',
                   'published_at':utc(time.time_ns())}
             for field in ('timestamp','window_start','window_end','reference_timestamp'):
                 v=record.get(field+'_ns')
@@ -146,7 +146,7 @@ class Session:
                         deadline=min(tick,engine.start+engine.duration)
                         self.stop_event.wait(max(0,min((deadline-(time.monotonic_ns()-start))/NS,.01)))
                 with self.lock:
-                    # Stopping closes only the observed logical span; no invented future samples.
+                    # Stop preserves the schedule; no early normal report or partial limit update.
                     end=max(engine.last_time,index*NS//self.rate-1)
                     self._publish(engine.flush(end),base_ns,jf,cf,writer)
         except Exception as exc:
@@ -162,7 +162,12 @@ class Session:
                     'records':list(self.records),
                     'reference':self.engine.reference if self.engine else None,
                     'normal_sent':self.normal_sent,'upper_sent':self.upper_sent,'lower_sent':self.lower_sent,
-                    'window_max':self.engine.window_max if self.engine else None}
+                    'window_max':self.engine.window_max if self.engine else None,
+                    'dynamic_lower':self.engine.dynamic_lower if self.engine else self.config['lower'],
+                    'dynamic_upper':self.engine.dynamic_upper if self.engine else self.config['upper'],
+                    'limit_updates':self.engine.limit_updates if self.engine else 0,
+                    'last_limit_time':self.engine.last_limit_time/NS if self.engine and self.engine.last_limit_time is not None else None,
+                    'last_limit_count':self.engine.last_limit_count if self.engine else 0}
             raw = list(self.raw)
         data['raw'] = plot_points(raw)
         return data
