@@ -1,0 +1,2 @@
+# Required for vibration feature extraction only.
+numpy>=1.26,<3
