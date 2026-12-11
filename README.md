@@ -7,6 +7,15 @@ This repository contains the engineering report materials for **December 2026**,
 
 The purpose of this repository is to document engineering activities, technical developments, progress, and supporting materials in a structured and accessible manner.
 
+## 💻 Getting Started
+
+Clone this repository to access the report materials locally, or use **Code → Download ZIP** without installing Git.
+
+```bash
+git clone https://github.com/erik-john/report-26-12.git
+cd report-26-12
+```
+
 ## 📂 Table of Contents
 
 - [Control](#-control)
@@ -45,18 +54,6 @@ Technical documentation, engineering activities, and supporting materials associ
 Technical reports and simulation projects for reducing CNC sensor data before transmission to MES. The application supports current, voltage, vibration, temperature and humidity. It selects representative measurements and exceptional signals after existing signal preprocessing, rather than performing noise reduction.
 
 📁 [View Data Reduction Report and Project](https://github.com/erik-john/report-26-12/tree/HEAD/Data%20Reduction)
-
-### Project versions
-
-| Measurement | V2.0 algorithm | V3.2 algorithm |
-|---|---|---|
-| Current | Time-Window Aggregation (TWA) | DRPHER |
-| Voltage | Time-Window Aggregation (TWA) | DRPHER |
-| Vibration | Feature Extraction (FE) | DRPHER |
-| Temperature | Deadband Filtering (DF) | DRPHER |
-| Humidity | Deadband Filtering (DF) | DRPHER |
-
-V2.0 demonstrates window statistics, vibration features (RMS, peak, peak-to-peak, kurtosis and FFT dominant frequency), and change-based reporting. V3.2 uses a shared Dynamic Range-Based Peak Hold and Exception Reporting (DRPHER) algorithm: normal peak hold, immediate upper/lower exception reporting and periodic observed min/max calculation excluding exceptions.
 
 ### Installation and Usage
 
@@ -104,61 +101,5 @@ Use the same interpreter for installation and launch. If the launcher selects `p
 4. Keep the server command window open during testing. Stop the simulation before changing measurement types. Use `Ctrl+C` in the server command window to close the server.
 
 Both versions use port 8765 by default. Close the first server before running the other version, or start the second with `python app.py --port 8766` and open http://127.0.0.1:8766.
-
-#### 4. V2.0 operation
-
-1. Select the measurement type. The algorithm and default parameters are selected automatically.
-2. Configure the sampling rate and applicable window, deadband or heartbeat parameters.
-3. Start simulation and compare the original signal graph with the reduced output.
-4. Stop and export the results as CSV or JSONL. Repeat for another measurement type.
-
-#### 5. V3.2 operation
-
-| Parameter | Default | Description |
-|---|---:|---|
-| Processing window | 1 s (fixed) | Select normal maximum and update the held reference |
-| Display interval | 1 s | Refresh dashboard |
-| Send interval | 5 s | Generate scheduled normal MES records |
-| Update limit interval | 60 s | Recalculate minimum and maximum of accepted normal measurements |
-
-Select a measurement type, set the sampling rate, intervals, fixed lower/upper exception thresholds and reporting policy, then start the simulation. Upper and lower exception records are generated immediately and excluded from the normal reference and limit statistics. After the configured limit update interval, the read-only calculated limit boxes refresh automatically. These observed limits do **not** replace the fixed exception thresholds in V3.2. If no valid normal sample is available for a limit period, the previous calculated limits are retained.
-
-For a quick current-sensor test, use the default 18–21 A fixed thresholds and 60-second limit update interval. Confirm the injected 28 A upper exception and 14 A lower exception, verify the held normal value and scheduled normal reports, and check the calculated limit boxes after 60 seconds. These settings are synthetic examples, not approved machine limits.
-
-#### 6. Results and scope
-
-Use the CSV/JSONL export controls or inspect the `output/` folder in the running project. The applications simulate one sensor at a time and save local files representing MES records; no real CNC or MES connection is implemented. V2.0 uses a signed vibration waveform for feature extraction; V3.2 uses a nonnegative vibration condition magnitude. No internet is required during local operation after installation. Validate machine-specific thresholds, timing and safety independently before factory deployment.
-
----
-## 📊 Report Summary
-
-| No. | Technical Area | Documentation |
-|:---:|---|:---:|
-| 01 | Control | [View](https://github.com/erik-john/report-26-12/tree/HEAD/Control) |
-| 02 | Face Gear | [View](https://github.com/erik-john/report-26-12/tree/HEAD/Face%20Gear) |
-| 03 | Quality Inspection | [View](https://github.com/erik-john/report-26-12/tree/HEAD/Quality%20Inspection) |
-| 04 | TC | [View](https://github.com/erik-john/report-26-12/tree/HEAD/TC) |
-| 05 | Data Reduction | [View](https://github.com/erik-john/report-26-12/tree/HEAD/Data%20Reduction) |
-## 💻 Getting Started
-
-Clone this repository to access the report materials locally, or use **Code → Download ZIP** without installing Git.
-
-```bash
-git clone https://github.com/erik-john/report-26-12.git
-cd report-26-12
-```
-
-## 📝 Report Information
-
-| Item | Description |
-|---|---|
-| Reporting Period | December 2026 |
-| Category | Engineering & Technical Report |
-| Maintainer | [erik-john](https://github.com/erik-john) |
-| Repository | `report-26-12` |
-
----
-
-*Engineering Report · December 2026*
 
 **[↑ Back to Top](#engineering-report--december-2026)**
